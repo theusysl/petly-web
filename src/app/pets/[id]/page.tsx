@@ -5,6 +5,7 @@ import { Brand } from "@/components/Brand";
 import { Icon } from "@/components/Icon";
 import { petService, type ApiPet } from "@/services/petService";
 import { notificationService } from "@/services/notificationService";
+import { adoptionService } from "@/services/adoptionService";
 
 export default function PetPage({ params }: { params: Promise<{ id: string }> }) {
   const [pet, setPet] = useState<ApiPet | null>(null);
@@ -51,6 +52,9 @@ export default function PetPage({ params }: { params: Promise<{ id: string }> })
     setAdoptionLoading(true); setAdoptionFeedback("");
     setContactLoading(true); setContactFeedback("");
     try {
+      if (petStatus === "AVAILABLE") {
+        try { await adoptionService.create(petId, auth.token); } catch (requestError) { if (!(requestError instanceof Error && requestError.message.includes("já solicitou"))) throw requestError; }
+      }
       await notificationService.contact(petId, auth.token);
       const { url } = await petService.whatsapp(String(petId), auth.token);
       window.location.href = url;

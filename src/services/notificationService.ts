@@ -13,4 +13,5 @@ export type PetContactNotification = {
 export const notificationService = {
   contact: (petId: number, token: string) => apiRequest<PetContactNotification>("/notifications/contact", { method: "POST", body: { petId }, token }),
   mine: (token: string) => apiRequest<PetContactNotification[]>("/notifications/mine", { token }),
+  sent: (token: string) => apiRequest<PetContactNotification[]>("/notifications/sent", { token }),
 };

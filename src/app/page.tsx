@@ -6,6 +6,7 @@ import { PetCard, type Pet } from "@/components/PetCard";
 import { EventCard } from "@/components/EventCard";
 import { petService } from "@/services/petService";
 import { eventService, type ApiEvent } from "@/services/eventService";
+import { PawPrint } from "lucide-react";
 
 const button = "inline-flex items-center justify-center gap-3 rounded-full bg-petly-ink px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-petly-accent";
 
@@ -59,7 +60,7 @@ export default function Home() {
     <div className="absolute inset-8 rounded-[48%] bg-cover bg-center shadow-lg md:inset-12" style={{ backgroundImage: "url(https://images.unsplash.com/photo-1548199973-03cce0bbc87b?auto=format&fit=crop&w=1000&q=85)" }}/>
     <div className="absolute left-0 top-24 flex items-center gap-3 rounded-2xl bg-white px-4 py-3 shadow-xl">
       <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#dfeee4] text-petly-accent">
-      <Icon name="paw" size={17}/>
+      <PawPrint size={17} strokeWidth={1.8} aria-hidden="true" />
     </span>
     <span>
       <strong className="block text-sm">

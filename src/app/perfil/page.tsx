@@ -8,6 +8,7 @@ import { Icon } from "@/components/Icon";
 import { authService } from "@/services/authService";
 import { notificationService, type PetContactNotification } from "@/services/notificationService";
 import { petService, type ApiPet } from "@/services/petService";
+import { adoptionService, type AdoptionRequest } from "@/services/adoptionService";
 
 type AuthUser = { id: number; name: string; email: string; phone?: string | null; role: string };
 
@@ -15,6 +16,8 @@ export default function ProfilePage() {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [pets, setPets] = useState<ApiPet[]>([]);
   const [notifications, setNotifications] = useState<PetContactNotification[]>([]);
+  const [sentContacts, setSentContacts] = useState<PetContactNotification[]>([]);
+  const [adoptionRequests, setAdoptionRequests] = useState<AdoptionRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [deleting, setDeleting] = useState(false);
 
@@ -22,7 +25,7 @@ export default function ProfilePage() {
     try {
       const auth = JSON.parse(localStorage.getItem("petly-auth") ?? "null");
       setUser(auth?.user ?? null);
-      if (auth?.token) notificationService.mine(auth.token).then(setNotifications).catch(() => setNotifications([]));
+      if (auth?.token) { notificationService.mine(auth.token).then(setNotifications).catch(() => setNotifications([])); notificationService.sent(auth.token).then(setSentContacts).catch(() => setSentContacts([])); adoptionService.mine(auth.token).then(setAdoptionRequests).catch(() => setAdoptionRequests([])); }
       if (auth?.user?.id) petService.list().then((data) => setPets(data.filter((pet) => Number(pet.ownerId) === Number(auth.user.id)))).finally(() => setLoading(false));
       else setLoading(false);
     } catch { setLoading(false); }
@@ -31,6 +34,8 @@ export default function ProfilePage() {
   function logout() { localStorage.removeItem("petly-auth"); window.dispatchEvent(new Event("petly-auth-changed")); window.location.href = "/"; }
   async function deleteAccount() { const auth = JSON.parse(localStorage.getItem("petly-auth") ?? "null"); if (!auth?.token || !user || !window.confirm("Excluir sua conta permanentemente? Essa ação não pode ser desfeita.")) return; setDeleting(true); try { await authService.remove(user.id, auth.token); logout(); } catch (error) { setDeleting(false); window.alert(error instanceof Error ? error.message : "Não foi possível excluir sua conta."); } }
   async function deletePet(pet: ApiPet) { const auth = JSON.parse(localStorage.getItem("petly-auth") ?? "null"); if (!auth?.token || !window.confirm(`Excluir ${pet.name}? Essa ação não pode ser desfeita.`)) return; try { await petService.remove(String(pet.id), auth.token); setPets((current) => current.filter((item) => item.id !== pet.id)); } catch (error) { window.alert(error instanceof Error ? error.message : "Não foi possível excluir este pet."); } }
+  async function cancelAdoption(request: AdoptionRequest) { const auth = JSON.parse(localStorage.getItem("petly-auth") ?? "null"); if (!auth?.token || !window.confirm(`Remover sua solicitação para ${request.pet?.name ?? "este pet"}?`)) return; try { await adoptionService.remove(request.id, auth.token); setAdoptionRequests((current) => current.filter((item) => item.id !== request.id)); } catch (error) { window.alert(error instanceof Error ? error.message : "Não foi possível remover a solicitação."); } }
+  async function contactAgain(petId: number, petName: string) { const auth = JSON.parse(localStorage.getItem("petly-auth") ?? "null"); if (!auth?.token || !window.confirm(`Você será direcionado ao WhatsApp do responsável por ${petName}. Encontre-se em local público e vá acompanhado. Continuar?`)) return; try { const { url } = await petService.whatsapp(String(petId), auth.token); window.location.href = url; } catch (error) { window.alert(error instanceof Error ? error.message : "Não foi possível abrir o contato."); } }
 
   if (!user) return <main className="min-h-screen bg-petly-cream px-5 py-6 text-petly-ink"><header className="mx-auto max-w-7xl"><Brand /></header><section className="mx-auto mt-24 max-w-md rounded-3xl bg-white p-8 text-center shadow-sm"><h1 className="text-2xl font-normal">Entre para acessar seu perfil</h1><p className="mt-3 text-sm text-petly-muted">Acompanhe seus pets, interesses e notificações em um só lugar.</p><Link className="mt-7 inline-flex rounded-full bg-petly-ink px-6 py-3 text-sm font-normal text-white" href="/login">Entrar no Petly</Link></section></main>;
 
@@ -109,6 +114,19 @@ export default function ProfilePage() {
     )}</div>
       }</div>
       <aside className="space-y-5">
+        <div className="rounded-3xl border border-petly-line bg-white p-7 shadow-sm">
+          <span className="text-[11px] font-bold uppercase tracking-[.16em] text-petly-accent">Minhas interações</span>
+          <h2 className="mt-2 text-xl font-normal">Solicitações e contatos</h2>
+          <p className="mt-2 text-sm leading-6 text-petly-muted">Acompanhe os pets de outras pessoas que despertaram seu interesse.</p>
+          <div className="mt-5 space-y-4">
+            {adoptionRequests.map((request) => <article key={`adoption-${request.id}`} className="border-t border-petly-line pt-4">
+              <div className="flex items-center gap-3"><div className="h-12 w-12 overflow-hidden rounded-xl bg-petly-mint">{request.pet?.photoUrl && <img src={request.pet.photoUrl} alt="" className="h-full w-full object-cover" />}</div><div><strong className="text-sm">{request.pet?.name ?? `Pet #${request.petId}`}</strong><p className="text-xs text-petly-muted">Solicitação de adoção · {request.status === "PENDING" ? "Pendente" : request.status === "APPROVED" ? "Aprovada" : "Recusada"}</p></div></div>
+              <div className="mt-3 flex gap-2"><button type="button" onClick={() => contactAgain(request.petId, request.pet?.name ?? "este pet")} className="rounded-full bg-petly-ink px-3 py-2 text-xs font-semibold text-white">Entrar em contato</button>{request.status === "PENDING" && <button type="button" onClick={() => cancelAdoption(request)} className="rounded-full border border-red-200 px-3 py-2 text-xs font-semibold text-red-700">Remover solicitação</button>}</div>
+            </article>)}
+            {sentContacts.map((contact) => <article key={`contact-${contact.id}`} className="border-t border-petly-line pt-4"><strong className="text-sm">{contact.pet.name}</strong><p className="mt-1 text-xs text-petly-muted">Contato enviado · {contact.message}</p><button type="button" onClick={() => contactAgain(contact.pet.id, contact.pet.name)} className="mt-3 rounded-full bg-petly-ink px-3 py-2 text-xs font-semibold text-white">Entrar em contato novamente</button></article>)}
+            {!adoptionRequests.length && !sentContacts.length && <p className="border-t border-petly-line pt-4 text-sm text-petly-muted">Você ainda não enviou solicitações ou contatos.</p>}
+          </div>
+        </div>
         <div className="rounded-3xl border border-petly-line bg-white p-7 shadow-sm">
         <div className="flex items-center gap-3">
         <span className="grid h-10 w-10 place-items-center rounded-xl bg-petly-peach text-petly-accent">
