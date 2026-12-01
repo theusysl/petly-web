@@ -15,6 +15,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
+  const [phone, setPhone] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -23,7 +24,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
     setError("");
     setLoading(true);
     try {
-      const auth = isLogin ? await authService.login(email, password) : await authService.register(name, email, password);
+      const auth = isLogin ? await authService.login(email, password) : await authService.register(name, email, password, phone);
       localStorage.setItem("petly-auth", JSON.stringify({ token: auth.token, user: { id: auth.id, name: auth.name, email: auth.email, role: auth.role } }));
       window.dispatchEvent(new Event("petly-auth-changed"));
       router.push(isLogin ? "/" : "/login");
@@ -53,6 +54,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
       {!isLogin && <label className="block text-sm font-semibold">
         Nome completo<input value={name} onChange={(event) => setName(event.target.value)} className="mt-2 h-12 w-full rounded-xl border border-petly-line px-4 text-sm font-normal outline-none transition placeholder:text-[#9aaba5] focus:border-petly-accent focus:ring-4 focus:ring-petly-mint" type="text" placeholder="Como podemos chamar você?" required />
       </label>
+      }{!isLogin && <label className="block text-sm font-semibold">Telefone para contato<input value={phone} onChange={(event) => setPhone(event.target.value)} className="mt-2 h-12 w-full rounded-xl border border-petly-line px-4 text-sm font-normal outline-none transition focus:border-petly-accent focus:ring-4 focus:ring-petly-mint" type="tel" placeholder="(11) 99999-9999" required /></label>
       }<label className="block text-sm font-semibold">
         Senha<div className="relative mt-2">
         <input value={password} onChange={(event) => setPassword(event.target.value)} className="h-12 w-full rounded-xl border border-petly-line px-4 pr-20 text-sm font-normal outline-none transition placeholder:text-[#9aaba5] focus:border-petly-accent focus:ring-4 focus:ring-petly-mint" type={showPassword ? "text" : "password"} placeholder="••••••••" minLength={3} required />
